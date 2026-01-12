@@ -1,0 +1,12 @@
+{
+  "name": "DynoFun - Luxury Virtual Dyno",
+  "description": "A sophisticated automotive performance tool featuring luxury aesthetics and precise motion tracking.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.BODY_SENSORS"
+  ]
+}

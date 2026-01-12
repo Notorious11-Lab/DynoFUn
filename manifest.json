@@ -1,0 +1,27 @@
+
+{
+  "name": "DynoFun - Luxury Dyno",
+  "short_name": "DynoFun",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0d",
+  "theme_color": "#d4af37",
+  "description": "Professional-grade automotive performance telemetry and virtual dyno.",
+  "orientation": "portrait",
+  "scope": "/",
+  "categories": ["productivity", "utilities", "automotive"],
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3013/3013911.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3013/3013911.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
