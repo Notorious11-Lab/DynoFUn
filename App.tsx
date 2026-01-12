@@ -15,7 +15,7 @@ import {
   convertMass
 } from './services/physicsService';
 import { analyzePerformance } from './services/geminiService';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { 
   Gauge as GaugeIcon,
   Settings, 
@@ -33,7 +33,10 @@ import {
   Info,
   ChevronRight,
   Maximize2,
-  Activity
+  Activity,
+  AlertTriangle,
+  ExternalLink,
+  ShieldAlert
 } from 'lucide-react';
 
 const INITIAL_SPECS: VehicleSpecs = {
@@ -65,6 +68,7 @@ const App: React.FC = () => {
   const [dailyRunCount, setDailyRunCount] = useState(0);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
   const [unlockedRuns, setUnlockedRuns] = useState(0);
+  const [isKeyConfigured, setIsKeyConfigured] = useState(true);
 
   const [realtimeData, setRealtimeData] = useState<DataPoint>({
     timestamp: Date.now(),
@@ -85,7 +89,6 @@ const App: React.FC = () => {
   const calibrationOffset = useRef({ long: 0, lat: 0 });
   const simStartTimeRef = useRef(0);
 
-  // Haptic feedback helper
   const triggerHaptic = (pattern: number | number[]) => {
     if ('vibrate' in navigator) {
       navigator.vibrate(pattern);
@@ -93,6 +96,12 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
+    // Check if the API key is present
+    const apiKey = process.env.API_KEY;
+    if (!apiKey || apiKey === 'undefined' || apiKey === '') {
+      setIsKeyConfigured(false);
+    }
+
     const today = new Date().toISOString().split('T')[0];
     const storedData = localStorage.getItem('dynofun_usage');
     if (storedData) {
@@ -108,6 +117,13 @@ const App: React.FC = () => {
         localStorage.setItem('dynofun_usage', JSON.stringify({ date: today, count: 0, bonus: 0 }));
       }
     }
+    
+    const storedHistory = localStorage.getItem('dynofun_history');
+    if (storedHistory) {
+      try {
+        setHistory(JSON.parse(storedHistory));
+      } catch (e) { console.error("History parse error", e); }
+    }
   }, []);
 
   const updateUsage = (count: number, bonus: number) => {
@@ -115,6 +131,11 @@ const App: React.FC = () => {
     localStorage.setItem('dynofun_usage', JSON.stringify({ date: today, count, bonus }));
     setDailyRunCount(count);
     setUnlockedRuns(bonus);
+  };
+
+  const saveHistory = (newHistory: DynoRun[]) => {
+    localStorage.setItem('dynofun_history', JSON.stringify(newHistory));
+    setHistory(newHistory);
   };
 
   const handleMotion = useCallback((event: DeviceMotionEvent) => {
@@ -169,7 +190,7 @@ const App: React.FC = () => {
            setIsWaitingForLaunch(false);
            setIsRecording(true);
            simStartTimeRef.current = Date.now();
-           triggerHaptic([100, 50, 100]); // "Double thump" for launch
+           triggerHaptic([100, 50, 100]);
          }
       } else if (isRecording) {
          currentAccelG = elapsed < 6 ? 0.85 * Math.exp(-elapsed / 3.5) + 0.05 : 0;
@@ -179,7 +200,7 @@ const App: React.FC = () => {
       if (isWaitingForLaunch && currentAccelG > LAUNCH_G_THRESHOLD) {
         setIsWaitingForLaunch(false);
         setIsRecording(true);
-        triggerHaptic(150); // Single strong thump for launch
+        triggerHaptic(150);
       }
     }
 
@@ -236,7 +257,7 @@ const App: React.FC = () => {
     setIsRecording(false);
     setIsWaitingForLaunch(false);
     setIsSimulationMode(false);
-    triggerHaptic([200, 100, 200]); // Success vibration
+    triggerHaptic([200, 100, 200]);
     
     if (currentRun) {
       const zeroPoint = currentRun.data.find(d => d.speedMs >= 26.8); 
@@ -244,12 +265,16 @@ const App: React.FC = () => {
       const zeroToSixty = zeroPoint ? (zeroPoint.timestamp - startTime) / 1000 : undefined;
       const finalRun = { ...currentRun, zeroToSixty };
       
-      const analysis = await analyzePerformance(finalRun, specs, history[0]);
-      const analyzedRun = { ...finalRun, aiAnalysis: analysis };
+      let analysis = "Run completed. No AI Analysis (Key not found).";
+      if (isKeyConfigured) {
+        analysis = await analyzePerformance(finalRun, specs, history[0]);
+      }
       
-      setHistory(prev => [analyzedRun, ...prev]);
+      const analyzedRun = { ...finalRun, aiAnalysis: analysis };
+      const newHistory = [analyzedRun, ...history];
+      saveHistory(newHistory);
       setCurrentRun(analyzedRun);
-      setActiveTab(AppTab.LOGS); // Auto-navigate to show result
+      setActiveTab(AppTab.LOGS);
       
       if (!wasSim) {
         updateUsage(dailyRunCount + 1, unlockedRuns);
@@ -310,8 +335,11 @@ const App: React.FC = () => {
         </div>
         <div className="flex items-center space-x-3">
           <div className="flex flex-col items-end mr-1">
-             <span className="text-[7px] uppercase tracking-widest text-zinc-500 font-bold">Daily Quota</span>
-             <span className="text-xs font-bold text-[#d4af37]">{dailyRunCount} / {RUN_LIMIT_PER_DAY + unlockedRuns}</span>
+             <span className="text-[7px] uppercase tracking-widest text-zinc-500 font-bold">Status</span>
+             <span className={`text-[8px] font-bold ${isKeyConfigured ? 'text-green-500' : 'text-zinc-600'} uppercase tracking-widest flex items-center gap-1`}>
+               <div className={`w-1 h-1 rounded-full ${isKeyConfigured ? 'bg-green-500' : 'bg-zinc-600'}`}></div>
+               {isKeyConfigured ? 'AI Online' : 'Offline'}
+             </span>
           </div>
           <button onClick={toggleUnits} className="p-2 glass-card rounded-xl text-[#d4af37] hover:bg-zinc-800 transition-all">
             <Globe size={16} />
@@ -320,6 +348,28 @@ const App: React.FC = () => {
       </header>
 
       <main className="flex-1 overflow-y-auto px-6 py-8 pb-28">
+        {!isKeyConfigured && activeTab === AppTab.DASHBOARD && (
+          <div className="mb-6 p-5 glass-card rounded-2xl border-zinc-800/50 bg-zinc-900/30 border-l-4 border-l-amber-600">
+            <div className="flex items-start space-x-3 mb-3">
+              <ShieldAlert className="text-amber-500 shrink-0" size={20} />
+              <div className="flex-1">
+                <span className="text-amber-500 font-bold uppercase tracking-widest block text-[10px] mb-1">AI Synthesis Required</span>
+                <p className="text-[10px] text-zinc-400 font-medium leading-relaxed">
+                  The tuner cannot analyze your runs because no API Key was found in your environment. Add an `API_KEY` to Vercel to unlock expert tuning.
+                </p>
+              </div>
+            </div>
+            <a 
+              href="https://vercel.com" 
+              target="_blank" 
+              className="flex items-center justify-center space-x-2 w-full py-2.5 bg-zinc-800/50 rounded-xl text-[9px] font-bold uppercase tracking-widest text-[#d4af37] hover:bg-zinc-800 transition-all border border-zinc-700/50"
+            >
+              <span>Connect to Vercel Dashboard</span>
+              <ExternalLink size={10} />
+            </a>
+          </div>
+        )}
+
         {activeTab === AppTab.DASHBOARD && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-1000">
             {isWaitingForLaunch && (
@@ -362,8 +412,8 @@ const App: React.FC = () => {
                 </button>
               </div>
               <div className="text-right">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 font-bold block mb-1">Precision</span>
-                <span className="text-[10px] font-bold text-[#d4af37] tabular-nums tracking-widest">Hz: 120.0</span>
+                <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 font-bold block mb-1">Daily Limit</span>
+                <span className="text-[10px] font-bold text-[#d4af37] tabular-nums tracking-widest">{dailyRunCount} / {RUN_LIMIT_PER_DAY + unlockedRuns}</span>
               </div>
             </div>
 
@@ -534,26 +584,6 @@ const App: React.FC = () => {
                       <Tooltip contentStyle={{ backgroundColor: '#0c0c0d', border: '1px solid #222', borderRadius: '20px' }} />
                       <Line type="monotone" dataKey="power" stroke="#d4af37" strokeWidth={4} dot={false} animationDuration={2500} strokeLinecap="round" />
                     </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="glass-card rounded-[3rem] p-12 h-[300px] bg-gradient-to-b from-white/[0.01] to-transparent">
-                   <div className="flex justify-between items-center mb-10">
-                     <div className="text-[11px] uppercase font-bold text-zinc-600 tracking-[0.4em] italic">Vector Intensity</div>
-                     <span className="text-[10px] font-bold text-[#d4af37] bg-[#d4af37]/15 px-4 py-2 rounded-full border border-[#d4af37]/10 uppercase">Peak: {Math.max(...history[0].data.map(d => Math.abs(d.accelerationG))).toFixed(2)}G</span>
-                   </div>
-                   <ResponsiveContainer width="100%" height="70%">
-                    <AreaChart data={chartData}>
-                      <defs>
-                        <linearGradient id="colorG" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#d4af37" stopOpacity={0.4}/>
-                          <stop offset="95%" stopColor="#d4af37" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="1 10" stroke="#222" vertical={false} />
-                      <XAxis dataKey="time" stroke="#333" fontSize={10} axisLine={false} tickLine={false} />
-                      <YAxis stroke="#333" fontSize={10} axisLine={false} tickLine={false} />
-                      <Area type="monotone" dataKey="gForce" stroke="#d4af37" strokeWidth={3} fillOpacity={1} fill="url(#colorG)" animationDuration={2200} />
-                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>

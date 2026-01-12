@@ -1,20 +1,30 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 🏎️ DynoFun - Setup Guide
 
-# Run and deploy your AI Studio app
+This app uses **Local Storage** (data stays on your phone!) and **Google Gemini** for the AI Tuner.
 
-This contains everything you need to run your app locally.
+## 🚀 How to Deploy to Vercel
 
-View your app in AI Studio: https://ai.studio/apps/drive/1TJExKT2cIjkZ5BCeO7kF3UiICqXpgU0c
+1. **GitHub**: Upload these files to a new GitHub repository.
+2. **Vercel**: Go to [vercel.com](https://vercel.com) and click **"Add New"** > **"Project"**.
+3. **⚠️ Crucial: Project Name**:
+   - Vercel might give an error if the project name has spaces or capital letters.
+   - **Constraint**: Up to 100 lowercase letters, digits, and the characters `.`, `_`, and `-`.
+   - **Good**: `dynofun-v1`, `my.dyno.app`, `dyno_run_100`
+   - **Bad**: `My Dyno App` (no spaces!), `Dyno!App` (no symbols!)
+4. **Environment Variables (The "Database")**:
+   - Before clicking Deploy, find the **Environment Variables** section.
+   - Add:
+     - **Key**: `API_KEY`
+     - **Value**: (Paste your Gemini API Key from Google AI Studio)
+5. **Deploy**: Click the "Deploy" button.
 
-## Run Locally
+## 📱 Mobile Setup
+1. Open your Vercel URL on your smartphone.
+2. iOS: Tap **Share** -> **Add to Home Screen**.
+3. Android: Tap **Menu** -> **Add to Home Screen**.
+4. Launch the app from your home screen and **Allow Motion/Sensor** access.
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 🛠️ Troubleshooting
+- **Build Failed?**: Ensure `package.json` includes `@vitejs/plugin-react` and `@types/node`.
+- **Sensors Not Moving?**: Make sure you are using `https://` (Vercel does this by default) and have granted permission.
+- **AI Synthesis bypass**: Double-check your `API_KEY` is correctly spelled in Vercel Project Settings.
